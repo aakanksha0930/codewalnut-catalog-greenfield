@@ -4,7 +4,7 @@ This is a local assignment, not a production deployment. Requirements are in [SP
 
 ## Status
 
-All required features are implemented and tested against real MongoDB. Integration tests use the seven named fixtures; the browser tests, benchmark and measured query plans use the full 50,007-product seed. The Docker Compose stack has not been run yet. See the [work log](AGENTIC_WORK_LOG.md) for evidence.
+All required features are implemented and tested against real MongoDB. Integration tests use the seven named fixtures; the browser tests, benchmark and measured query plans use the full 50,007-product seed. Everything was run on the Docker Compose stack. See the [work log](AGENTIC_WORK_LOG.md) for evidence.
 
 ## Architecture and request flow
 

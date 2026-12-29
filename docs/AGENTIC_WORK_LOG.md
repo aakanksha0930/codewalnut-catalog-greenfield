@@ -12,7 +12,7 @@ Install prerequisites without replacing existing system tools or changing seed d
 | 3. Search: validation, literal prefix, category, sort, paging | A3-A7 | Done, tested |
 | 4. Indexes, query plans, benchmark on 50,007 products | A8 | Done, measured |
 | 5. React UI | A9-A10 | Done, tested |
-| 6. Run the full stack through Docker Compose | - | Not done: Docker engine unavailable |
+| 6. Run the full stack through Docker Compose | - | Done, tested |
 
 The [README](../README.md#acceptance-coverage) maps each criterion to its tests.
 
@@ -22,7 +22,8 @@ The [README](../README.md#acceptance-coverage) maps each criterion to its tests.
 | Test a draft of catalog search, role rules and indexes. | Create the indexes from a bean inside `CatalogApplication`. | Agent check: rejected. It broke the web-layer tests, which load the application class without MongoDB. The bean now has its own configuration class. Candidate review: pending. | 3 `CatalogSecurityTest` errors before the move; all pass after. |
 | Check the rule that a wrong type for `active` returns 400. | Rely on the starter's `Boolean` field and null check. | Agent check: rejected. `"false"` and `0` returned 204. Scalar coercion is now disabled in Jackson. Candidate review: pending. | Temporary test showed 204 before; `CatalogSecurityTest.nonBooleanVisibilityIsRejected` passes now. |
 | Prevent stale search results and a request per keystroke. | Debounce by 300 ms, abort older requests, and ignore any aborted response. | Agent check: accepted after removing both protections in a separate copy to see whether the tests noticed. Candidate review: pending. | Both Playwright tests failed on the broken copy (old results replaced new ones) and pass on the real code. |
-| Find out why the Docker stack would not start. | Use Compose for MongoDB and the signing secret. | Agent check: the engine did not respond and WSL is not installed, the likely cause. A portable MongoDB 7.0.14 was used for testing instead. Candidate review: pending. | `docker info` gave no output in 45 s; `wsl --status` reports WSL is not installed. |
+| Find out why the Docker stack would not start. | Use Compose for MongoDB and the signing secret. | Agent check: the engine did not respond and WSL was not installed, the likely cause. A portable MongoDB was used until WSL was installed and the computer restarted, which fixed it. Candidate review: pending. | Before: `docker info` gave no output in 45 s. After: `docker compose up --build` started all four services with 50,007 products. |
+| Explain why the first Docker benchmark took 2 seconds per search. | Suspect the connection rather than the query. | Agent check: confirmed. On Windows, `localhost` tries IPv6 first, but Compose publishes the ports on IPv4 only. Candidate review: pending. | Same stack and search: p50 2,064 ms through `localhost`, 24 ms through `127.0.0.1`. |
 
 ## Decision / trade-off log
 | Decision | Alternatives | Why | Risk / mitigation |
@@ -35,17 +36,17 @@ The [README](../README.md#acceptance-coverage) maps each criterion to its tests.
 Application design is covered in [DECISIONS.md](DECISIONS.md).
 
 ## Test and performance evidence
-Environment: Windows 11, JDK 21.0.10, Maven 3.9.15, Node 22.24.0, MongoDB 7.0.14 run directly, seeded with `data/seed.js` (50,007 products).
+Environment: Windows 11, Docker 29.10.2 with Compose 5.8.1, MongoDB 7.0.50, 50,007 products. Tests ran from the host with JDK 21.0.10, Maven 3.9.15 and Node 22.24.0. The same tests also passed earlier without Docker.
 
 | Command | Result |
 |---|---|
+| `docker compose up --build` | All four services started |
 | `mvn verify` | 17 unit and web-layer tests and 19 integration tests passed |
 | `npm run build` | Passed |
 | `npm run test:e2e` | 9 passed |
-| `scripts/benchmark.py`, 60 runs | p95 44.52 ms ("Item 0" in TOOLS) and 47.84 ms (all products); details in [PERFORMANCE.md](PERFORMANCE.md) |
+| `scripts/benchmark.py`, 60 runs | p95 46.95 ms ("Item 0" in TOOLS) and 54.45 ms (all products), using `127.0.0.1`; details in [PERFORMANCE.md](PERFORMANCE.md) |
 
 - Known limitations, unverified assumptions:
-  - The Docker Compose stack and image builds have not been run.
   - Tests ran on one Windows machine and in Chromium only.
   - `npx playwright install` stalled under Node 26 and worked under Node 22. The cause was not investigated.
-- Next steps if more time: install WSL, run everything through Compose, repeat the tests there, and add login rate limiting.
+- Next steps if more time: add login rate limiting and run the tests automatically in CI.
