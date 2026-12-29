@@ -34,7 +34,7 @@ curl http://localhost:8081/actuator/health
 curl http://localhost:8082/actuator/health
 docker compose exec mongo mongosh catalog --eval 'db.products.countDocuments({})'
 ```
-Open http://localhost:5173. Expected data count: **50,007**. Search and login are not implemented initially (501/403 by design); service health and app shell should work.
+Open http://localhost:5173. Expected data count: **50,007**. Sign in with either account below.
 
 Local-only accounts (seeded by auth service):
 | Username | Password | Role |
@@ -84,7 +84,7 @@ To reset only this exercise's local seeded data (destructive to its local Compos
 
 ## Verify and submit
 ```sh
-mvn test
+mvn verify
 cd frontend
 npm ci
 npm run build
@@ -94,7 +94,23 @@ cd ..
 python3 scripts/benchmark.py --runs 60 --warmup 5
 ```
 Run Playwright with the stack up; document any extra test prerequisites (e.g., Docker-backed integration tests).
-Starter tests only check a DTO and the app shell; **a green starter suite does not mean the specification passes**.
+
+- `mvn test` runs the unit and web-layer tests and needs no services.
+- `mvn verify` also runs the integration tests (`*IT`), which need MongoDB: `docker compose up -d mongo`. To use another server, set `TEST_MONGO_URI` (default `mongodb://localhost:27017`). Each run creates its own database and drops it.
+- Playwright needs the full stack with seeded data. Set `BASE_URL` if the UI is not at http://localhost:5173. The admin test restores the product it hides.
+- On Windows, set `AUTH_URL` and `CATALOG_URL` to `127.0.0.1` for the benchmark; `localhost` adds about 2 seconds per request. See [PERFORMANCE.md](docs/PERFORMANCE.md#benchmark).
+- Use Node 22. Under Node 26.14.0, both `npx playwright install` and the browser tests hang.
+
+### Acceptance coverage
+| ID | Evidence |
+|---|---|
+| A1 | `LoginIT`, `LoginControllerTest` |
+| A2 | `CatalogIT` (tokens, roles, hide/restore, 404), `CatalogSecurityTest` |
+| A3-A7 | `CatalogIT`, `CatalogServiceTest` |
+| A8 | `CatalogIT.searchesUseIndexesWithoutAnInMemorySort`; full-dataset plans in [PERFORMANCE.md](docs/PERFORMANCE.md) |
+| A9 | `frontend/e2e/catalog.spec.js`: sign-in, search, paging, rapid typing, stale response |
+| A10 | `frontend/e2e/catalog.spec.js`: admin hide, viewer controls, expired session, failed search |
+
 Submit the solution branch or fork as instructed by the recruiter (PR preferred), plus:
 - Updated README with exact run/test commands and any setup changes.
 - [Design decisions](docs/DECISIONS.md), including trade-offs, known limitations and architecture.
