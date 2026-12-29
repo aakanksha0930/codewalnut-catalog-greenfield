@@ -99,7 +99,7 @@ Run Playwright with the stack up; document any extra test prerequisites (e.g., D
 - `mvn verify` also runs the integration tests (`*IT`), which need MongoDB: `docker compose up -d mongo`. To use another server, set `TEST_MONGO_URI` (default `mongodb://localhost:27017`). Each run creates its own database and drops it.
 - Playwright needs the full stack with seeded data. Set `BASE_URL` if the UI is not at http://localhost:5173. The admin test restores the product it hides.
 - On Windows, set `AUTH_URL` and `CATALOG_URL` to `127.0.0.1` for the benchmark; `localhost` adds about 2 seconds per request. See [PERFORMANCE.md](docs/PERFORMANCE.md#benchmark).
-- Use Node 22. Under Node 26, `npx playwright install` stalled during development.
+- Use Node 22. Under Node 26.14.0, both `npx playwright install` and the browser tests hang.
 
 ### Acceptance coverage
 | ID | Evidence |
